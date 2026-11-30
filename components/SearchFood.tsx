@@ -1,5 +1,5 @@
 import { Button, Input, InputField } from '@gluestack-ui/themed';
-import { API_KEY } from '@env';
+import { SEARCH_URL } from '@env';
 import React, { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Keyboard, Pressable, ScrollView, Text, View } from 'react-native';
@@ -29,9 +29,9 @@ export function SearchFood(props: SearchFoodProps): React.JSX.Element {
     setLoading(true);
     setHasSearched(true);
     setSearchFailed(false);
-    const url = `https://api.nal.usda.gov/fdc/v1/foods/search?query=${encodeURIComponent(
+    const url = `${SEARCH_URL}?query=${encodeURIComponent(
       query,
-    )}&api_key=${API_KEY}&pageSize=8&dataType=Branded`;
+    )}&pageSize=8&dataType=Branded`;
     try {
       const response = await fetch(url);
       const data = await response.json();
