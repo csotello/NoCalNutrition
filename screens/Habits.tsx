@@ -20,7 +20,6 @@ import styles from '../styles/styles';
 import {
   isHabitType,
   defaultDays,
-  HabitDayStatus,
   HabitDays,
   HabitType,
 } from '../domain/habit';
