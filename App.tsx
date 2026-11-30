@@ -26,6 +26,14 @@ const headerStyle = {
   headerTintColor: styles.colors.white,
 };
 
+const AddTab = ({ color }: { color: string }) => (
+  <Icon as={AddIcon} color={color} m={1} />
+);
+
+const SettingsTab = ({ color }: { color: string }) => (
+  <Icon as={SettingsIcon} color={color} m={1} />
+);
+
 const MainTabs = () => {
   return (
     <Tab.Navigator
@@ -43,13 +51,9 @@ const MainTabs = () => {
       <Tab.Screen
         name="Nutrition"
         component={Nutrition}
-        // initialParams={{date: new Date().toDateString()}}
         options={{
           tabBarLabel: 'Nutrition',
-          // headerShown: false,
-          tabBarIcon: ({ color }: { color: string }) => (
-            <Icon as={AddIcon} color={color} m={1} />
-          ),
+          tabBarIcon: AddTab,
         }}
       />
       <Tab.Screen
@@ -57,9 +61,7 @@ const MainTabs = () => {
         component={Settings}
         options={{
           tabBarLabel: 'Settings',
-          tabBarIcon: ({ color }: { color: string }) => (
-            <Icon as={SettingsIcon} color={color} />
-          ),
+          tabBarIcon: SettingsTab,
         }}
       />
     </Tab.Navigator>
