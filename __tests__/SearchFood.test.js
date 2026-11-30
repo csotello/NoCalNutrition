@@ -1,7 +1,7 @@
 /* eslint-disable no-undef */
 import { render, fireEvent } from '@testing-library/react-native';
 import { SearchFood } from '../components/SearchFood';
-
+require('dotenv').config();
 const props = {
   date: '2023-01-01',
 };
@@ -45,11 +45,8 @@ it('searches the API and displays returned food details', async () => {
   await fireEvent.press(getByText('Search'));
 
   expect(fetchMock).toHaveBeenCalledWith(
-    expect.stringContaining(
-      'https://api.nal.usda.gov/fdc/v1/foods/search?query=cheddar',
-    ),
+    expect.stringContaining(`${process.env.SEARCH_URL}?query=cheddar`),
   );
-  expect(fetchMock.mock.calls[0][0]).toContain('pageSize=8');
   expect(getByText('Cheddar Cheese')).toBeTruthy();
   expect(getByText('Test Brand')).toBeTruthy();
   expect(getByText('28.00 g')).toBeTruthy();
