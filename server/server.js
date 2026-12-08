@@ -36,8 +36,6 @@ async function searchFoods(req, res) {
   url.search = new URLSearchParams({
     query,
     api_key: apiKey,
-    pageSize: '8',
-    dataType: 'Branded',
   }).toString();
 
   try {
