@@ -1,9 +1,8 @@
 import { Button, Input, InputField } from '@gluestack-ui/themed';
-import { API_KEY } from '@env';
+import { SEARCH_URL } from '@env';
 import React, { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { Keyboard, Pressable, ScrollView, Text, View } from 'react-native';
-import { StackNavigationProp } from '@react-navigation/stack';
 import { getMainNutrients } from '../utils';
 import styles from '../styles/styles';
 import searchStyles from '../styles/search';
@@ -30,9 +29,9 @@ export function SearchFood(props: SearchFoodProps): React.JSX.Element {
     setLoading(true);
     setHasSearched(true);
     setSearchFailed(false);
-    const url = `https://api.nal.usda.gov/fdc/v1/foods/search?query=${encodeURIComponent(
+    const url = `${SEARCH_URL}?query=${encodeURIComponent(
       query,
-    )}&api_key=${API_KEY}&pageSize=8&dataType=Branded`;
+    )}&pageSize=8&dataType=Branded`;
     try {
       const response = await fetch(url);
       const data = await response.json();
@@ -49,7 +48,9 @@ export function SearchFood(props: SearchFoodProps): React.JSX.Element {
 
   return (
     <View style={searchStyles.content}>
-      <Text style={[styles.screenHeading, styles.typography.whiteText]}>Find a food</Text>
+      <Text style={[styles.screenHeading, styles.typography.whiteText]}>
+        Find a food
+      </Text>
       <View style={searchStyles.queryRow}>
         <Input style={[styles.field, searchStyles.queryField]}>
           <InputField
@@ -106,9 +107,7 @@ export function SearchFood(props: SearchFoodProps): React.JSX.Element {
                 }
                 style={searchStyles.resultCard}
               >
-                <Text style={searchStyles.resultTitle}>
-                  {item.description}
-                </Text>
+                <Text style={searchStyles.resultTitle}>{item.description}</Text>
                 {!!item.brandName && (
                   <Text style={searchStyles.resultDetail}>
                     {item.brandName}

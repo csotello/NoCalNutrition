@@ -13,6 +13,8 @@ NoCalNutrition is a React Native nutrition tracker for people who want a clear d
 - Track recurring habits and one-off tasks alongside nutrition.
 - Persist app data locally with encrypted storage.
 
+![Nutrition Screen](./static/nutrition_screen.png)
+
 ## Engineering overview
 
 - **Foundation:** React Native 0.87, React 19, and TypeScript.
@@ -20,6 +22,8 @@ NoCalNutrition is a React Native nutrition tracker for people who want a clear d
 - **Data:** encrypted on-device storage for nutrition, custom foods, goals, habits, and tasks.
 - **Food search:** USDA FoodData Central API.
 - **Quality:** Jest and React Native Testing Library tests for app screens, components, and core user flows.
+
+![Search Screen](./static/search_screen.png)
 
 ## Run locally
 

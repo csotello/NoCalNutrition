@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 import {
   Button,
   Input,
@@ -21,7 +22,8 @@ import React from 'react';
 import { useEffect, useState, useRef } from 'react';
 import { View, Text, ScrollView, Pressable } from 'react-native';
 import FontAwesome5 from '@react-native-vector-icons/fontawesome5';
-import { convertCustomFood, store, retrieve } from '../utils';
+import { convertCustomFood } from '../utils';
+import { loadCustomFoods, saveCustomFoods } from '../storage/foodRepository';
 import { FoodItem, Meal } from '../types';
 import styles from '../styles/styles';
 import editFoodStyles from '../styles/editFood';
@@ -30,6 +32,7 @@ interface EditFoodProps {
   food: FoodItem;
   isNew: boolean;
   isCustom: boolean;
+  meal: Meal;
   add: (food: FoodItem, meal: Meal) => Promise<void>;
   edit: (food: FoodItem, meal: Meal) => Promise<void>;
   editCustom: (food: FoodItem) => Promise<void>;
@@ -57,7 +60,7 @@ export function EditFood(props: EditFoodProps): React.JSX.Element {
     sugar: 0,
     saturatedFat: 0,
   });
-  const [meal, setMeal] = useState<Meal>('Breakfast');
+  const [meal, setMeal] = useState<Meal>(props.meal || 'Breakfast');
   const [dropdown, setDropdown] = useState(false);
   const [saveError, setSaveError] = useState('');
   const scrollRef = useRef<ScrollView>(null);
@@ -67,7 +70,7 @@ export function EditFood(props: EditFoodProps): React.JSX.Element {
 
   useEffect(() => {
     var cur = { ...nutrients };
-    props.food.foodNutrients?.map((nutrient: any, i: any) => {
+    props.food.foodNutrients?.map((nutrient: Nutrient, _: number) => {
       switch (nutrient.nutrientName) {
         case 'Protein':
           cur.protein = Number(nutrient.value);
@@ -113,7 +116,7 @@ export function EditFood(props: EditFoodProps): React.JSX.Element {
     newFood.description = descriptors.description;
     newFood.additionalDescriptions = descriptors.additionalDescriptions;
     newFood.category = descriptors.category;
-    newFood.foodNutrients?.map((nutrient: any, i: any) => {
+    newFood.foodNutrients?.map((nutrient: Nutrient, _: number) => {
       switch (nutrient.nutrientName) {
         case 'Protein':
           console.log('Protein: ', nutrients.protein);
@@ -151,7 +154,7 @@ export function EditFood(props: EditFoodProps): React.JSX.Element {
     console.log(props.isNew ? 'New' : 'Edit');
     console.log(props.isCustom ? 'Custom' : 'Normal');
     if (props.isNew) {
-      if (props.isCustom) {
+      if (props.isCustom && !props.food.UUID) {
         let custom = convertCustomFood({
           ...nutrients,
           ...descriptors,
@@ -177,18 +180,11 @@ export function EditFood(props: EditFoodProps): React.JSX.Element {
    * @param {object} newFood - new food to create
    */
   async function createCustom(newFood: FoodItem) {
-    newFood['UUID'] = uuid();
+    newFood.UUID = uuid();
     console.log('Create');
     console.log(newFood);
-    let current = await retrieve('customFood');
-    let val: FoodItem[];
-    if (!current) val = [];
-    else val = JSON.parse(current);
-    if (val) val.push(newFood);
-    else val = [newFood];
-    console.log('Custom After');
-    console.log(val);
-    await store('customFood', JSON.stringify(val));
+    const current = await loadCustomFoods();
+    await saveCustomFoods([...current, newFood]);
   }
 
   /**
@@ -196,7 +192,7 @@ export function EditFood(props: EditFoodProps): React.JSX.Element {
    *
    * @param {object} nutrient - nutrient to display
    */
-  function displayNutrient(nutrient: any) {
+  function displayNutrient(nutrient: Nutrient) {
     return (
       <HStack alignItems={'center'} style={editFoodStyles.nutrientEditor}>
         <Text style={styles.typography.whiteText}>{nutrient}: </Text>
@@ -239,7 +235,14 @@ export function EditFood(props: EditFoodProps): React.JSX.Element {
             }}
           />
         </VStack>
-        <Text style={[{ fontSize: 15, alignSelf: 'center' }, styles.typography.whiteText]}>g</Text>
+        <Text
+          style={[
+            { fontSize: 15, alignSelf: 'center' },
+            styles.typography.whiteText,
+          ]}
+        >
+          g
+        </Text>
       </HStack>
     );
   }
@@ -250,7 +253,14 @@ export function EditFood(props: EditFoodProps): React.JSX.Element {
     return (
       <View style={editFoodStyles.additionalRow}>
         <View style={{ flex: 1 }}>
-          <Text style={[{ textAlignVertical: 'center' }, styles.typography.whiteText]}>{title}</Text>
+          <Text
+            style={[
+              { textAlignVertical: 'center' },
+              styles.typography.whiteText,
+            ]}
+          >
+            {title}
+          </Text>
         </View>
         <View
           style={{
@@ -272,7 +282,12 @@ export function EditFood(props: EditFoodProps): React.JSX.Element {
             />
           </Input>
         </View>
-        <Text style={[{ marginLeft: 5, marginRight: 5, fontSize: 15 }, styles.typography.whiteText]}>
+        <Text
+          style={[
+            { marginLeft: 5, marginRight: 5, fontSize: 15 },
+            styles.typography.whiteText,
+          ]}
+        >
           {unit}
         </Text>
       </View>
@@ -286,7 +301,9 @@ export function EditFood(props: EditFoodProps): React.JSX.Element {
         contentContainerStyle={editFoodStyles.content}
       >
         <VStack style={[editFoodStyles.section, { marginBottom: 14 }]}>
-          <Text style={[styles.fieldLabel, styles.typography.whiteText]}>Brand Name</Text>
+          <Text style={[styles.fieldLabel, styles.typography.whiteText]}>
+            Brand Name
+          </Text>
           <Input style={styles.field}>
             <InputField
               color={styles.colors.white}
@@ -296,7 +313,9 @@ export function EditFood(props: EditFoodProps): React.JSX.Element {
               }
             />
           </Input>
-          <Text style={[styles.fieldLabel, styles.typography.whiteText]}>Description</Text>
+          <Text style={[styles.fieldLabel, styles.typography.whiteText]}>
+            Description
+          </Text>
           <Input style={styles.field}>
             <InputField
               color={styles.colors.white}
@@ -318,7 +337,9 @@ export function EditFood(props: EditFoodProps): React.JSX.Element {
               }
             />
           </Input>
-          <Text style={[styles.fieldLabel, styles.typography.whiteText]}>Category</Text>
+          <Text style={[styles.fieldLabel, styles.typography.whiteText]}>
+            Category
+          </Text>
           <Input style={styles.field}>
             <InputField
               color={styles.colors.white}
@@ -328,7 +349,9 @@ export function EditFood(props: EditFoodProps): React.JSX.Element {
               }
             />
           </Input>
-          <Text style={[styles.fieldLabel, styles.typography.whiteText]}>Meal</Text>
+          <Text style={[styles.fieldLabel, styles.typography.whiteText]}>
+            Meal
+          </Text>
           <Select
             selectedValue={meal}
             defaultValue="Breakfast"
@@ -353,7 +376,9 @@ export function EditFood(props: EditFoodProps): React.JSX.Element {
               </SelectContent>
             </SelectPortal>
           </Select>
-          <Text style={[styles.fieldLabel, styles.typography.whiteText]}>Serving Size</Text>
+          <Text style={[styles.fieldLabel, styles.typography.whiteText]}>
+            Serving Size
+          </Text>
           <HStack style={editFoodStyles.servingRow}>
             <Input width={60} style={styles.field}>
               <InputField
@@ -418,7 +443,9 @@ export function EditFood(props: EditFoodProps): React.JSX.Element {
             }}
           >
             <HStack style={editFoodStyles.additionalToggle}>
-              <Text style={styles.typography.whiteText}>Additional Nutrients</Text>
+              <Text style={styles.typography.whiteText}>
+                Additional Nutrients
+              </Text>
               <FontAwesome5 name="caret-down" iconStyle="solid" size={20} />
             </HStack>
           </Pressable>
