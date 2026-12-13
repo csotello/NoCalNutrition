@@ -2,6 +2,7 @@
 require('dotenv').config();
 
 const express = require('express');
+const path = require('path');
 
 const app = express();
 const host = '0.0.0.0';
@@ -12,6 +13,10 @@ app.use(express.json({ limit: '10kb' }));
 
 app.get('/', (req, res) => {
   res.status(200).json({ message: 'NoCalNutrition API' });
+});
+
+app.get('/privacy', (req, res) => {
+  res.sendFile(path.join(__dirname, 'privacy_policy.html'));
 });
 
 async function searchFoods(req, res) {

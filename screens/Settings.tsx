@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
-import { Text, Pressable, ScrollView } from 'react-native';
+import { Alert, Linking, Text, Pressable, ScrollView } from 'react-native';
 import React from 'react';
+import { PRIVACY_POLICY_URL } from '@env';
 import {
   AlertDialog,
   AlertDialogBackdrop,
@@ -19,6 +20,23 @@ export function Settings() {
   const [visible, setVisible] = useState(false);
   const [selected, setSelected] = useState('');
   const cancelRef = useRef(null);
+
+  async function openPrivacyPolicy() {
+    const url = PRIVACY_POLICY_URL?.trim();
+    if (!url || !/^https:\/\//i.test(url)) {
+      Alert.alert(
+        'Privacy policy unavailable',
+        'A valid HTTPS privacy policy URL has not been configured.',
+      );
+      return;
+    }
+
+    try {
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert('Unable to open link', 'Please try again later.');
+    }
+  }
 
   return (
     <ScrollView
@@ -43,6 +61,13 @@ export function Settings() {
         }}
       >
         <Text style={styles.settings.actionText}>Set Goals</Text>
+      </Pressable>
+      <Pressable
+        style={styles.settings.action}
+        accessibilityRole="link"
+        onPress={openPrivacyPolicy}
+      >
+        <Text style={styles.settings.actionText}>Privacy Policy</Text>
       </Pressable>
       <Pressable
         style={styles.settings.action}
