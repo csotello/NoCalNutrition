@@ -1,51 +1,43 @@
 import React, { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import styles from '../styles/styles';
-import { retrieve } from '../storage/keyValueStorage';
+import {
+  DEFAULT_NUTRIENT_GOALS,
+  loadNutrientGoals,
+  type NutrientGoals,
+} from '../storage/foodRepository';
 
-interface NutrientProps {
-  Protein: number;
-  Fat: number;
-  Carbs: number;
+type NutrientName = 'Protein' | 'Fat' | 'Carbs';
+
+interface NutrientProps extends Record<NutrientName, number> {
+  reloadKey?: number;
 }
 
-const nutrientColors: Record<keyof NutrientProps, string> = {
-  Protein: styles.colors.protein,
-  Fat: styles.colors.fat,
-  Carbs: styles.colors.carbs,
-};
-
 export function Nutrients(props: NutrientProps) {
-  const [goals, setGoals] = useState<Record<keyof NutrientProps, string>>({
-    Protein: '0',
-    Fat: '0',
-    Carbs: '0',
-  });
+  const nutrientColors: Record<NutrientName, string> = {
+    Protein: styles.colors.protein,
+    Fat: styles.colors.fat,
+    Carbs: styles.colors.carbs,
+  };
+  const [goals, setGoals] = useState<NutrientGoals>(DEFAULT_NUTRIENT_GOALS);
 
   useEffect(() => {
     let active = true;
-    async function load() {
-      try {
-        const val = await retrieve('goals');
-        const saved = val ? JSON.parse(val) : {};
-        if (active) {
-          setGoals({
-            Protein: saved.Protein ?? '0',
-            Fat: saved.Fat ?? '0',
-            Carbs: saved.Carbs ?? '0',
-          });
-        }
-      } catch {
-        if (active) setGoals({ Protein: '0', Fat: '0', Carbs: '0' });
-      }
-    }
-    load();
+    loadNutrientGoals()
+      .then(savedGoals => {
+        if (active) setGoals(savedGoals);
+      })
+      .catch(error => {
+        console.error('Failed to load nutrient goals', error);
+        if (active) setGoals(DEFAULT_NUTRIENT_GOALS);
+      });
+
     return () => {
       active = false;
     };
-  }, []);
+  }, [props.reloadKey]);
 
-  function nutrient(name: keyof NutrientProps) {
+  function nutrient(name: NutrientName) {
     const goal = Number(goals[name]);
     const current = Number(props[name]) || 0;
     const progress = goal > 0 ? Math.min((current / goal) * 100, 100) : 0;
