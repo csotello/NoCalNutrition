@@ -28,7 +28,7 @@ interface CustomFoodsProps {
 export function CustomFoods(props: CustomFoodsProps): React.JSX.Element {
   const [foods, setFoods] = useState<FoodItem[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [isOpen, setIsOpen] = useState(false);
+  const [foodToDelete, setFoodToDelete] = useState<FoodItem | null>(null);
   const cancelRef = useRef(null);
 
   type RootNavigation = StackNavigationProp<RootStackParamList>;
@@ -139,9 +139,8 @@ export function CustomFoods(props: CustomFoodsProps): React.JSX.Element {
             testID="Delete Icon"
             iconStyle="solid"
             color={styles.colors.textMuted}
-            onPress={() => setIsOpen(true)}
+            onPress={() => setFoodToDelete(food)}
           />
-          {alertDialog(food)}
           <FontAwesome5
             name="pencil-alt"
             size={20}
@@ -164,11 +163,11 @@ export function CustomFoods(props: CustomFoodsProps): React.JSX.Element {
     );
   }
 
-  function alertDialog(food: FoodItem): React.JSX.Element {
+  function alertDialog(): React.JSX.Element {
     return (
       <AlertDialog
-        isOpen={isOpen}
-        onClose={() => setIsOpen(false)}
+        isOpen={foodToDelete !== null}
+        onClose={() => setFoodToDelete(null)}
         leastDestructiveRef={cancelRef}
       >
         <AlertDialogBackdrop />
@@ -186,9 +185,9 @@ export function CustomFoods(props: CustomFoodsProps): React.JSX.Element {
           <AlertDialogFooter>
             <Button
               style={styles.dialogs.destructive}
-              onPress={() => {
-                removeFood(food);
-                setIsOpen(false);
+              onPress={async () => {
+                if (foodToDelete) await removeFood(foodToDelete);
+                setFoodToDelete(null);
               }}
             >
               <Text style={styles.dialogs.destructiveText}>Delete</Text>
@@ -212,6 +211,7 @@ export function CustomFoods(props: CustomFoodsProps): React.JSX.Element {
       {foods?.map((item, i) => {
         return <View key={i}>{displayFoods(item)}</View>;
       })}
+      {alertDialog()}
     </ScrollView>
   );
 }
