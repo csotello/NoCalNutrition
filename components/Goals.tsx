@@ -1,67 +1,62 @@
-/* eslint-disable react-hooks/exhaustive-deps */
 import { useEffect, useState } from 'react';
 import React from 'react';
 import { Button, HStack, Input, InputField } from '@gluestack-ui/themed';
-import EncryptedStorage from 'react-native-encrypted-storage';
 import { Text, ScrollView } from 'react-native';
 import styles from '../styles/styles';
-
-interface Goals {
-  [key: string]: string;
-  Protein: string;
-  Fat: string;
-  Carbs: string;
-}
+import {
+  DEFAULT_NUTRIENT_GOALS,
+  loadNutrientGoals,
+  saveNutrientGoals,
+  type NutrientGoals,
+} from '../storage/foodRepository';
 
 interface GoalsProps {
   setVisible: (visible: boolean) => void;
 }
 
 function Goals(props: GoalsProps) {
-  const [goals, setGoals] = useState<Goals>({
-    Protein: '0',
-    Fat: '0',
-    Carbs: '0',
-  });
+  const [goals, setGoals] = useState<NutrientGoals>(DEFAULT_NUTRIENT_GOALS);
   const [loaded, setLoaded] = useState(false);
-  useEffect(() => {
-    load();
-    setLoaded(true);
-  }, [loaded]);
+  const [saveError, setSaveError] = useState('');
 
-  async function load() {
-    if (!loaded) {
-      let val = await EncryptedStorage.getItem('goals');
-      let ret;
-      if (val) ret = JSON.parse(val);
-      else
-        ret = {
-          Protein: '200',
-          Fat: '50',
-          Carbs: '150',
-        };
-      setGoals(ret);
-    }
-    setLoaded(true);
-  }
+  useEffect(() => {
+    let active = true;
+    loadNutrientGoals()
+      .then(savedGoals => {
+        if (active) setGoals(savedGoals);
+      })
+      .catch(error => {
+        console.error('Failed to load nutrient goals', error);
+        if (active) setGoals(DEFAULT_NUTRIENT_GOALS);
+      })
+      .finally(() => {
+        if (active) setLoaded(true);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   async function update() {
     try {
-      await EncryptedStorage.setItem('goals', JSON.stringify(goals));
+      await saveNutrientGoals(goals);
+      setSaveError('');
+      props.setVisible(false);
     } catch (error) {
-      console.log(error);
+      console.error('Failed to save nutrient goals', error);
+      setSaveError('Could not save goals. Please try again.');
     }
-    props.setVisible(false);
   }
 
-  function handleInput(name: string, value: string) {
+  function handleInput(name: keyof NutrientGoals, value: string) {
     value = value.replaceAll(/[^0-9.]/g, '');
-    setGoals({ ...goals, [name]: value });
-    console.log(goals);
+    setGoals(current => ({ ...current, [name]: value }));
   }
 
-  function displayInput(nutrient: string) {
+  function displayInput(nutrient: keyof NutrientGoals) {
     return (
-      <HStack space="xl" paddingBottom={20} style={styles.row}>
+      <HStack key={nutrient} space="xl" paddingBottom={20} style={styles.row}>
         <Text style={[styles.fieldLabel, styles.typography.whiteText]}>
           {nutrient}
         </Text>
@@ -70,6 +65,7 @@ function Goals(props: GoalsProps) {
             value={goals[nutrient]}
             style={styles.field}
             keyboardType="numeric"
+            isDisabled={!loaded}
             onChangeText={txt => {
               handleInput(nutrient, txt);
             }}
@@ -84,7 +80,15 @@ function Goals(props: GoalsProps) {
       {displayInput('Protein')}
       {displayInput('Carbs')}
       {displayInput('Fat')}
-      <Button onPress={update} marginTop={20} style={styles.dialogs.confirm}>
+      {!!saveError && (
+        <Text style={{ color: styles.colors.danger }}>{saveError}</Text>
+      )}
+      <Button
+        onPress={update}
+        isDisabled={!loaded}
+        marginTop={20}
+        style={styles.dialogs.confirm}
+      >
         <Text style={styles.buttonText}>Update</Text>
       </Button>
     </ScrollView>
