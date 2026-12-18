@@ -1,7 +1,8 @@
 import { StyleSheet } from 'react-native';
 import { colors } from './colors';
+import { createThemedStyles } from './createThemedStyles';
 
-const editFood = StyleSheet.create({
+const editFood = createThemedStyles(() => StyleSheet.create({
   content: { padding: 16, paddingBottom: 112 },
   section: {
     backgroundColor: colors.surface,
@@ -64,6 +65,6 @@ const editFood = StyleSheet.create({
     borderRadius: 10,
   },
   saveError: { color: colors.danger, fontSize: 12, marginTop: 8 },
-});
+}));
 
 export default editFood;

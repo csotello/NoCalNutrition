@@ -1,7 +1,8 @@
 import { StyleSheet } from 'react-native';
 import { colors } from './colors';
+import { createThemedStyles } from './createThemedStyles';
 
-const search = StyleSheet.create({
+const search = createThemedStyles(() => StyleSheet.create({
   content: { flex: 1, padding: 16 },
   queryRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
   queryField: { flex: 1, marginRight: 8 },
@@ -44,6 +45,6 @@ const search = StyleSheet.create({
     paddingVertical: 18,
     textAlign: 'center',
   },
-});
+}));
 
 export default search;

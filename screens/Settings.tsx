@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Alert, Linking, Text, Pressable, ScrollView } from 'react-native';
+import { Alert, Linking, Text, Pressable, ScrollView, Switch, View } from 'react-native';
 import React from 'react';
 import { PRIVACY_POLICY_URL } from '@env';
 import {
@@ -16,10 +16,12 @@ import styles from '../styles/styles';
 import Goals from '../components/Goals';
 import FoodCategories from '../components/FoodCategories';
 import FontAwesome5 from '@react-native-vector-icons/fontawesome5';
+import { useAppTheme } from '../context/ThemeContext';
 export function Settings() {
   const [visible, setVisible] = useState(false);
   const [selected, setSelected] = useState('');
   const cancelRef = useRef(null);
+  const { theme, toggleTheme } = useAppTheme();
 
   async function openPrivacyPolicy() {
     const url = PRIVACY_POLICY_URL?.trim();
@@ -44,6 +46,19 @@ export function Settings() {
       contentContainerStyle={{ paddingBottom: 28 }}
     >
       <Text style={styles.screenHeading}>Settings</Text>
+      <View style={styles.settings.themeToggle}>
+        <Text style={styles.settings.actionText}>Light Theme</Text>
+        <Switch
+          value={theme === 'light'}
+          onValueChange={toggleTheme}
+          trackColor={{
+            false: styles.colors.border,
+            true: styles.colors.accentSoft,
+          }}
+          thumbColor={styles.colors.surface}
+          accessibilityLabel="Light theme"
+        />
+      </View>
       <Pressable
         style={styles.settings.action}
         onPress={() => {

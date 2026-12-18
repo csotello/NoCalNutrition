@@ -1,7 +1,8 @@
 import { StyleSheet } from 'react-native';
 import { colors } from './colors';
+import { createThemedStyles } from './createThemedStyles';
 
-const nutrition = StyleSheet.create({
+const nutrition = createThemedStyles(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 100 },
   title: {
@@ -98,6 +99,6 @@ const nutrition = StyleSheet.create({
     justifyContent: 'center',
     elevation: 5,
   },
-});
+}));
 
 export default nutrition;

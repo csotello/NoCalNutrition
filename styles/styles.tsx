@@ -1,6 +1,8 @@
 import { StyleSheet } from 'react-native';
 import { colors } from './colors';
+import { createThemedStyles } from './createThemedStyles';
 
+const createStyles = () => {
 const spacing = {
   xs: 4,
   sm: 8,
@@ -155,6 +157,18 @@ const addFood = StyleSheet.create({
 
 const settings = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, padding: 16 },
+  themeToggle: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    marginBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   action: {
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -267,7 +281,7 @@ const dialogs = StyleSheet.create({
   destructiveText: { color: colors.background, fontWeight: '700' },
 });
 
-const styles = {
+return {
   primaryBackgroundColor: colors.legacyBackground,
   colors,
   spacing,
@@ -282,5 +296,8 @@ const styles = {
   customFoods,
   dialogs,
 };
+};
+
+const styles = createThemedStyles(createStyles);
 
 export default styles;

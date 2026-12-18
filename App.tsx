@@ -1,5 +1,6 @@
 import 'react-native-gesture-handler';
 import React from 'react';
+import { StatusBar } from 'react-native';
 import { Habits } from './screens/Habits';
 import { Nutrition } from './screens/Nutrition';
 import { Settings } from './screens/Settings';
@@ -8,23 +9,14 @@ import { AddIcon, Icon, SettingsIcon } from '@gluestack-ui/themed';
 import styles from './styles/styles';
 import { GluestackUIProvider } from '@gluestack-ui/themed';
 import { config } from '@gluestack-ui/config';
-import { NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { RootStackParamList } from './types';
+import { ThemeProvider, useAppTheme } from './context/ThemeContext';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator<RootStackParamList>();
-
-const headerStyle = {
-  headerStyle: {
-    backgroundColor: styles.navigator.backgroundColor,
-  },
-  headerTitleStyle: {
-    color: styles.colors.white,
-  },
-  headerTintColor: styles.colors.white,
-};
 
 const AddTab = ({ color }: { color: string }) => (
   <Icon as={AddIcon} color={color} m={1} />
@@ -68,10 +60,37 @@ const MainTabs = () => {
   );
 };
 
-function App(): React.JSX.Element {
+function AppNavigation(): React.JSX.Element {
+  const { theme } = useAppTheme();
+  const baseNavigationTheme = theme === 'light' ? DefaultTheme : DarkTheme;
+  const navigationTheme = {
+    ...baseNavigationTheme,
+    colors: {
+      ...baseNavigationTheme.colors,
+      primary: styles.colors.accent,
+      background: styles.colors.background,
+      card: styles.colors.surface,
+      text: styles.colors.text,
+      border: styles.colors.border,
+    },
+  };
+  const headerStyle = {
+    headerStyle: {
+      backgroundColor: styles.navigator.backgroundColor,
+    },
+    headerTitleStyle: {
+      color: styles.colors.text,
+    },
+    headerTintColor: styles.colors.text,
+  };
+
   return (
     <GluestackUIProvider config={config}>
-      <NavigationContainer>
+      <StatusBar
+        barStyle={theme === 'light' ? 'dark-content' : 'light-content'}
+        backgroundColor={styles.colors.background}
+      />
+      <NavigationContainer theme={navigationTheme}>
         <Stack.Navigator>
           <Stack.Screen
             name="Home"
@@ -91,6 +110,14 @@ function App(): React.JSX.Element {
         </Stack.Navigator>
       </NavigationContainer>
     </GluestackUIProvider>
+  );
+}
+
+function App(): React.JSX.Element {
+  return (
+    <ThemeProvider>
+      <AppNavigation />
+    </ThemeProvider>
   );
 }
 
