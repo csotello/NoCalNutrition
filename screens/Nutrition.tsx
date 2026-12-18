@@ -14,7 +14,6 @@ import {
   MainTabParamList,
   RootStackParamList,
   AddFoodPage,
-  Nutrient,
 } from '../types';
 import Nutrients from '../components/Nutrients';
 import {
@@ -22,6 +21,7 @@ import {
   loadNutrition,
   saveNutrition,
 } from '../storage/foodRepository';
+import { calculateMacroTotals } from '../domain/nutrition';
 import { CompositeScreenProps } from '@react-navigation/core';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -36,6 +36,7 @@ export function Nutrition({
   navigation,
 }: NutritionProps): React.JSX.Element {
   const [dayReady, setDayReady] = useState(false);
+  const [goalsReloadKey, setGoalsReloadKey] = useState(0);
   const [totals, setTotals] = useState<{ [key: string]: number }>({
     protein: 0,
     carbs: 0,
@@ -53,6 +54,13 @@ export function Nutrition({
   useEffect(() => {
     updateTotals();
   }, [food]);
+
+  useEffect(() => {
+    const unsubscribe = navigation.addListener?.('focus', () => {
+      setGoalsReloadKey(current => current + 1);
+    });
+    return unsubscribe;
+  }, [navigation]);
 
   async function load(date: string) {
     try {
@@ -139,36 +147,7 @@ export function Nutrition({
    * Updates the totals of protein, fat, and carbs based on the food object.
    */
   function updateTotals() {
-    let newTotals: { [key: string]: number } = {
-      protein: 0,
-      fat: 0,
-      carbs: 0,
-    };
-    Object.keys(food).forEach(meal => {
-      food[meal as Meal]?.map((food: FoodItem) => {
-        food.foodNutrients?.map((nutrient: Nutrient, _: number) => {
-          switch (nutrient.nutrientName) {
-            case 'Protein':
-              newTotals.protein +=
-                Number(nutrient.value) * Number(food.servings || 0);
-              break;
-            case 'Carbohydrate, by difference':
-              newTotals.carbs +=
-                Number(nutrient.value) * Number(food.servings || 0);
-              break;
-            case 'Total lipid (fat)':
-              newTotals.fat +=
-                Number(nutrient.value) * Number(food.servings || 0);
-              break;
-            default:
-          }
-        });
-      });
-    });
-    Object.keys(newTotals).forEach(key => {
-      newTotals[key] = Number(newTotals[key].toFixed(1));
-    });
-    setTotals({ ...newTotals });
+    setTotals(calculateMacroTotals(food));
   }
   return (
     <View style={nutritionStyles.screen}>
@@ -210,6 +189,7 @@ export function Nutrition({
             Protein={totals.protein}
             Fat={totals.fat}
             Carbs={totals.carbs}
+            reloadKey={goalsReloadKey}
           />
           <Pressable
             accessibilityRole="button"
