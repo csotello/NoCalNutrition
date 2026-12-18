@@ -108,7 +108,12 @@ export function EditFood(props: EditFoodProps): React.JSX.Element {
    * Adds or edits food item with current input
    */
   async function addFood() {
-    var newFood = { ...props.food };
+    let newFood = {
+      ...props.food,
+      foodNutrients: props.food.foodNutrients?.map(nutrient => ({
+        ...nutrient,
+      })),
+    };
     newFood.servingSize = servings.servingSize;
     newFood.servingSizeUnit = servings.servingSizeUnit;
     newFood.servings = servings.servings.toString();
