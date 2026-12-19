@@ -6633,6 +6633,11 @@ negotiator@0.6.3:
   resolved "https://registry.npmjs.org/negotiator/-/negotiator-0.6.3.tgz"
   integrity sha512-+EUsqGPLsM+j/zdChZjsnX51g4XrHFOIXwfnCVPGlQk/k5giakcKsuxCObBRu6DSm9opw/O6slWbJdghQM4bBg==
 
+nitro-core@0.37.2:
+  version "0.37.2"
+  resolved "https://registry.npmjs.org/nitro-core/-/nitro-core-0.37.2.tgz"
+  integrity sha512-dhagikz9VXXzfidRH/vPNJfYWPmTBArDOo9wE/wEqeERU9C8uRWz9YccOyNUOvADccPAZq319yzhDMoJ9excSQ==
+
 nocache@^3.0.1:
   version "3.0.4"
   resolved "https://registry.npmjs.org/nocache/-/nocache-3.0.4.tgz"
@@ -7156,6 +7161,11 @@ react-is@^19.3.1:
   resolved "https://registry.npmjs.org/react-is/-/react-is-19.3.1.tgz"
   integrity sha512-RRieF6IyxQBkcK6pP8xOHprLTPW6QjRkbGdImtqNme+/hYVwCZkLQLdlZGOhUqXwkS9IEynaGvPJtv6XB/cz0Q==
 
+react-native-data-scanner@^0.1.2:
+  version "0.1.2"
+  resolved "https://registry.npmjs.org/react-native-data-scanner/-/react-native-data-scanner-0.1.2.tgz"
+  integrity sha512-uppZPrQnckcMScPZTYZ/AsML9czWFKMABMEYRho5am2J0Rzd37tmNqDCiGIffR0poNk3Z9SUqxTfSy0i8r3fLg==
+
 react-native-dotenv@^3.4.11:
   version "3.4.12"
   resolved "https://registry.npmjs.org/react-native-dotenv/-/react-native-dotenv-3.4.12.tgz"
@@ -7177,6 +7187,13 @@ react-native-gesture-handler@^2.25.0:
     "@types/react-test-renderer" "^19.1.0"
     hoist-non-react-statics "^3.3.0"
     invariant "^2.2.4"
+
+react-native-nitro-modules@^0.37.2:
+  version "0.37.2"
+  resolved "https://registry.npmjs.org/react-native-nitro-modules/-/react-native-nitro-modules-0.37.2.tgz"
+  integrity sha512-Odnrq/p6/q0R01qZlkqeXu9VHHMuGEnZZmyxMvehEu6QiACNHhBCmAHgyBDqOSo9Lb3G0TscFAT+HG0uxsR/GA==
+  dependencies:
+    nitro-core "0.37.2"
 
 react-native-paper@^5.14.5:
   version "5.15.5"
@@ -7201,9 +7218,9 @@ react-native-screens@^4.11.1:
     warn-once "^0.1.0"
 
 react-native-svg@^15.12.0:
-  version "15.16.1"
-  resolved "https://registry.npmjs.org/react-native-svg/-/react-native-svg-15.16.1.tgz"
-  integrity sha512-Y4hCfg0o9ovGJYnNIySph5xWGqzawhW7MB2AjMUTpqJkrtPAx5XCeSk+jRMux2hanUvi9KvdVf2aZu0OFWtjgw==
+  version "15.16.2"
+  resolved "https://registry.npmjs.org/react-native-svg/-/react-native-svg-15.16.2.tgz"
+  integrity sha512-rmTypF/Sdmy71MUUdKLgwSe2YgjWHbSLmM1+r1/QY24zpwVI5NMrbljs27zmXyy+tYAMtq6VnUuNwmnjNF71Tw==
   dependencies:
     css-select "^5.1.0"
     css-tree "^1.1.3"
