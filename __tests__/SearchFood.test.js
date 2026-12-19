@@ -1,7 +1,12 @@
 /* eslint-disable no-undef */
 import { render, fireEvent } from '@testing-library/react-native';
 import { SearchFood } from '../components/SearchFood';
+import { DataScanner } from 'react-native-data-scanner';
 require('dotenv').config();
+
+jest.mock('react-native-data-scanner', () => ({
+  DataScanner: { scanBarcode: jest.fn() },
+}));
 const props = {
   date: '2023-01-01',
 };
@@ -85,4 +90,73 @@ it('renders no results when the search response has no foods', async () => {
   await fireEvent.press(getByText('Search'));
 
   expect(queryByText('Cheddar Cheese')).toBeNull();
+});
+
+it('normalizes a scanned barcode and displays only exact product-code matches', async () => {
+  const exactMatch = {
+    ...searchResult,
+    fdcId: 456,
+    description: 'Scanned Cheddar',
+    gtinUpc: '0012345678905',
+  };
+  const fuzzyMatch = {
+    ...searchResult,
+    fdcId: 789,
+    description: 'Unrelated Fuzzy Result',
+    gtinUpc: '0098765432100',
+  };
+  DataScanner.scanBarcode.mockResolvedValue({
+    format: 'ean-13',
+    value: '0-12345 67890-5',
+  });
+  const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
+    ok: true,
+    json: async () => ({ foods: [fuzzyMatch, exactMatch] }),
+  });
+  const { getByLabelText, getByText, queryByText } = await renderSearchFood();
+
+  await fireEvent.press(getByLabelText('Scan barcode'));
+
+  expect(fetchMock).toHaveBeenCalledWith(
+    expect.stringContaining(
+      `${process.env.SEARCH_URL}?query=12345678905&pageSize=20&dataType=Branded`,
+    ),
+  );
+  expect(getByText('Scanned Cheddar')).toBeTruthy();
+  expect(queryByText('Unrelated Fuzzy Result')).toBeNull();
+});
+
+it('shows no results when barcode search returns only fuzzy non-matches', async () => {
+  DataScanner.scanBarcode.mockResolvedValue({
+    format: 'ean-13',
+    value: '1234567890123',
+  });
+  jest.spyOn(global, 'fetch').mockResolvedValue({
+    ok: true,
+    json: async () => ({ foods: [searchResult] }),
+  });
+  const { getByLabelText, getByText, queryByText } = await renderSearchFood();
+
+  await fireEvent.press(getByLabelText('Scan barcode'));
+
+  expect(getByText('No foods found. Try another search.')).toBeTruthy();
+  expect(queryByText('Cheddar Cheese')).toBeNull();
+});
+
+it('shows an error when barcode lookup fails', async () => {
+  DataScanner.scanBarcode.mockResolvedValue({
+    format: 'ean-13',
+    value: '1234567890123',
+  });
+  jest.spyOn(global, 'fetch').mockResolvedValue({
+    ok: false,
+    json: async () => ({ error: 'Provider unavailable' }),
+  });
+  const { getByLabelText, getByText } = await renderSearchFood();
+
+  await fireEvent.press(getByLabelText('Scan barcode'));
+
+  expect(
+    getByText('Search failed. Check your connection and try again.'),
+  ).toBeTruthy();
 });

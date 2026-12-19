@@ -11,6 +11,16 @@ const search = createThemedStyles(() => StyleSheet.create({
     minWidth: 90,
     backgroundColor: colors.accentSoft,
     borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  barcodeButton: {
+    minHeight: 48,
+    minWidth: 48,
+    backgroundColor: 'transparent',
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   resultCard: {
     backgroundColor: colors.surface,

@@ -2,15 +2,28 @@ import { Button, Input, InputField } from '@gluestack-ui/themed';
 import { SEARCH_URL } from '@env';
 import React, { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { Keyboard, Pressable, ScrollView, Text, View } from 'react-native';
+import {
+  Alert,
+  Keyboard,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
 import { getMainNutrients } from '../utils';
 import styles from '../styles/styles';
 import searchStyles from '../styles/search';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types';
+import FontAwesome5 from '@react-native-vector-icons/fontawesome5';
+import { DataScanner } from 'react-native-data-scanner';
 
 interface SearchFoodProps {
   date: string;
+}
+
+function normalizeBarcode(value: string): string {
+  return value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
 }
 
 export function SearchFood(props: SearchFoodProps): React.JSX.Element {
@@ -46,6 +59,58 @@ export function SearchFood(props: SearchFoodProps): React.JSX.Element {
     }
   }
 
+  async function scanBarcode() {
+    let scannedValue: string;
+    try {
+      const result = await DataScanner.scanBarcode({
+        enableAutoZoom: true,
+        qualityLevel: 'balanced',
+      });
+      scannedValue = result.value;
+    } catch (error) {
+      // Canceling the scanner should leave the current search results alone.
+      console.error('Barcode scan failed', error);
+      return;
+    }
+
+    const barcode = normalizeBarcode(scannedValue);
+    if (!barcode) {
+      Alert.alert('Invalid barcode', 'Scan a product barcode and try again.');
+      return;
+    }
+
+    setText(barcode);
+    setLoading(true);
+    setHasSearched(true);
+    setSearchFailed(false);
+    setSearchResults([]);
+    try {
+      const url = `${SEARCH_URL}?query=${encodeURIComponent(
+        barcode,
+      )}&pageSize=20&dataType=Branded`;
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Barcode search request failed');
+
+      const data = await response.json();
+      const foods = Array.isArray(data.foods) ? data.foods : [];
+      const matches = foods.filter((food: any) => {
+        const productCode = food.gtinUpc ?? food.gtin_upc;
+        return (
+          typeof productCode === 'string' &&
+          normalizeBarcode(productCode) === barcode
+        );
+      });
+      setSearchResults(matches);
+    } catch (error) {
+      console.error('Barcode lookup failed', error);
+      setSearchResults([]);
+      setSearchFailed(true);
+    } finally {
+      setLoading(false);
+      Keyboard.dismiss();
+    }
+  }
+
   return (
     <View style={searchStyles.content}>
       <Text style={[styles.screenHeading, styles.typography.whiteText]}>
@@ -72,6 +137,19 @@ export function SearchFood(props: SearchFoodProps): React.JSX.Element {
             {loading ? 'Searching…' : 'Search'}
           </Text>
         </Button>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Scan barcode"
+          style={searchStyles.barcodeButton}
+          onPress={scanBarcode}
+        >
+          <FontAwesome5
+            name="barcode"
+            size={18}
+            iconStyle={'solid'}
+            color={styles.colors.text}
+          />
+        </Pressable>
       </View>
       {loading && <Text style={searchStyles.message}>Searching foods…</Text>}
       {!loading && hasSearched && searchFailed && (

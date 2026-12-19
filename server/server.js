@@ -38,9 +38,15 @@ async function searchFoods(req, res) {
   }
 
   const url = new URL('https://api.nal.usda.gov/fdc/v1/foods/search');
+  const requestedPageSize = Number(req.query.pageSize ?? req.body?.pageSize);
+  const pageSize = Number.isInteger(requestedPageSize)
+    ? Math.min(Math.max(requestedPageSize, 1), 50)
+    : 8;
   url.search = new URLSearchParams({
     query,
     api_key: apiKey,
+    pageSize: String(pageSize),
+    dataType: 'Branded',
   }).toString();
 
   try {
