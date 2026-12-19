@@ -1,5 +1,13 @@
 import { useRef, useState } from 'react';
-import { Alert, Linking, Text, Pressable, ScrollView, Switch, View } from 'react-native';
+import {
+  Alert,
+  Linking,
+  Text,
+  Pressable,
+  ScrollView,
+  Switch,
+  View,
+} from 'react-native';
 import React from 'react';
 import { PRIVACY_POLICY_URL } from '@env';
 import {
@@ -55,7 +63,7 @@ export function Settings() {
             false: styles.colors.border,
             true: styles.colors.accentSoft,
           }}
-          thumbColor={styles.colors.surface}
+          thumbColor={styles.colors.text}
           accessibilityLabel="Light theme"
         />
       </View>
