@@ -16,6 +16,8 @@ import {
   AddFoodPage,
 } from '../types';
 import Nutrients from '../components/Nutrients';
+import { useAppTheme } from '../context/ThemeContext';
+import { themes } from '../styles/colors';
 import {
   emptyNutritionDay,
   loadNutrition,
@@ -35,6 +37,7 @@ export function Nutrition({
   route,
   navigation,
 }: NutritionProps): React.JSX.Element {
+  const { theme } = useAppTheme();
   const [dayReady, setDayReady] = useState(false);
   const [goalsReloadKey, setGoalsReloadKey] = useState(0);
   const [totals, setTotals] = useState<{ [key: string]: number }>({
@@ -150,7 +153,12 @@ export function Nutrition({
     setTotals(calculateMacroTotals(food));
   }
   return (
-    <View style={nutritionStyles.screen}>
+    <View
+      style={[
+        nutritionStyles.screen,
+        { backgroundColor: themes[theme].background },
+      ]}
+    >
       <ScrollView contentContainerStyle={nutritionStyles.content}>
         <Text style={nutritionStyles.title}>Nutrition</Text>
         <View style={nutritionStyles.dateNavigation}>

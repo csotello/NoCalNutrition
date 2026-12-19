@@ -46,6 +46,7 @@ const MainTabs = () => {
         options={{
           tabBarLabel: 'Nutrition',
           tabBarIcon: AddTab,
+          freezeOnBlur: false,
         }}
       />
       <Tab.Screen
