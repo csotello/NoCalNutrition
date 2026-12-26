@@ -1,6 +1,6 @@
-import type { Nutrient, NutrientValues } from '../types';
+import type { FoodItem, Nutrient, NutrientValues } from '../types';
 
-type MainNutrientKey =
+export type MainNutrientKey =
   | 'protein'
   | 'carbs'
   | 'fat'
@@ -22,6 +22,21 @@ const keyByName: Record<string, MainNutrientKey> = {
   cholesterol: 'cholesterol',
 };
 
+const definitions: Record<MainNutrientKey, Nutrient> = {
+  protein: { nutrientName: 'Protein', unitName: 'G' },
+  carbs: { nutrientName: 'Carbohydrate, by difference', unitName: 'G' },
+  fat: { nutrientName: 'Total lipid (fat)', unitName: 'G' },
+  sugar: { nutrientName: 'Sugars, total including NLEA', unitName: 'G' },
+  fiber: { nutrientName: 'Fiber, total dietary', unitName: 'G' },
+  sodium: { nutrientName: 'Sodium, Na', unitName: 'MG' },
+  saturatedFat: { nutrientName: 'Fatty acids, total saturated', unitName: 'G' },
+  cholesterol: { nutrientName: 'Cholesterol', unitName: 'MG' },
+};
+
+function nutrientKey(nutrient: Nutrient): MainNutrientKey | undefined {
+  return keyByName[nutrient.nutrientName?.trim().toLowerCase() || ''];
+}
+
 export function mapNutrients(
   nutrients: readonly Nutrient[] = [],
 ): NutrientValues {
@@ -37,8 +52,7 @@ export function mapNutrients(
   };
 
   for (const nutrient of nutrients) {
-    const name = nutrient.nutrientName?.trim().toLowerCase();
-    const key = name ? keyByName[name] : undefined;
+    const key = nutrientKey(nutrient);
 
     if (key) {
       values[key] = {
@@ -52,4 +66,54 @@ export function mapNutrients(
   }
 
   return values;
+}
+
+/** Replace edited nutrients while retaining nutrients outside the editor. */
+export function withEditedNutrients(
+  original: readonly Nutrient[] = [],
+  values: Record<string, number>,
+): Nutrient[] {
+  const seen = new Set<MainNutrientKey>();
+  const result: Nutrient[] = [];
+  for (const nutrient of original) {
+    const key = nutrientKey(nutrient);
+    if (!key) {
+      result.push({ ...nutrient });
+    } else if (!seen.has(key)) {
+      seen.add(key);
+      result.push({ ...nutrient, value: values[key] ?? 0 });
+    }
+  }
+  for (const key of Object.keys(definitions) as MainNutrientKey[]) {
+    if (!seen.has(key)) {
+      result.push({ ...definitions[key], value: values[key] ?? 0 });
+    }
+  }
+  return result;
+}
+
+/** USDA search nutrients are per 100 g or ml. Store one serving when known. */
+export function foodForEditing(food: FoodItem): FoodItem {
+  const size = Number(food.servingSize);
+  const unit = food.servingSizeUnit?.trim().toLowerCase();
+  if (
+    food.nutrientBasis === 'serving' ||
+    food.fdcId === undefined ||
+    !Number.isFinite(size) ||
+    size <= 0 ||
+    (unit !== 'g' && unit !== 'ml')
+  ) {
+    return food;
+  }
+  return {
+    ...food,
+    nutrientBasis: 'serving',
+    foodNutrients: food.foodNutrients?.map(nutrient => ({
+      ...nutrient,
+      value:
+        typeof nutrient.value === 'number' && Number.isFinite(nutrient.value)
+          ? Number(((nutrient.value * size) / 100).toFixed(6))
+          : nutrient.value,
+    })),
+  };
 }
