@@ -1,19 +1,17 @@
-import { FoodItem, NutrientValues } from './types.ts';
+import type { FoodItem, NutrientValues } from './types';
+import { mapNutrients, withEditedNutrients } from './domain/food';
 
-/**
- * Convert user input into format used by API
- * @param {object} food - User input to convert
- * @return {object} Converted food
- */
+/** Convert editor values to a food with nutrients for one serving. */
 export function convertCustomFood(food: any): FoodItem {
-  console.log('Converting: ' + JSON.stringify(food));
-  if (food.foodNutrients) {
-    let nutrients: NutrientValues = getMainNutrients(food);
-    Object.keys(nutrients).forEach(key => {
-      food[key] = nutrients[key].value;
-    });
+  const mapped = mapNutrients(food.foodNutrients);
+  const values: Record<string, number> = {};
+  for (const key of Object.keys(mapped)) {
+    values[key] =
+      typeof food[key] === 'number' && Number.isFinite(food[key])
+        ? food[key]
+        : mapped[key].value ?? 0;
   }
-  let ret: any = {
+  return {
     ...food,
     UUID: food.UUID || '',
     description: food.description || '',
@@ -21,54 +19,12 @@ export function convertCustomFood(food: any): FoodItem {
     category: food.category || '',
     brandName: food.brandName || '',
     householdServingFullText: food.householdServingFullText || '',
-    servings: food.servings || '',
-    servingSize: food.servingSize || '',
-    servingSizeUnit: `${food.servingSizeUnit || ''}`.toLocaleUpperCase(),
-    foodNutrients: [
-      {
-        nutrientName: 'Protein',
-        value: food.protein || 0,
-        unitName: 'G',
-      },
-      {
-        nutrientName: 'Total lipid (fat)',
-        value: food.fat || 0,
-        unitName: 'G',
-      },
-      {
-        nutrientName: 'Carbohydrate, by difference',
-        value: food.carbs || 0,
-        unitName: 'G',
-      },
-      {
-        nutrientName: 'Sugars, total including NLEA',
-        value: food.sugar || 0,
-        unitName: 'G',
-      },
-      {
-        nutrientName: 'Fiber, total dietary',
-        value: food.fiber || 0,
-        unitName: 'G',
-      },
-      {
-        nutrientName: 'Sodium, Na',
-        value: food.sodium || 0,
-        unitName: 'MG',
-      },
-      {
-        nutrientName: 'Fatty acids, total saturated',
-        value: food.saturatedFat || 0,
-        unitName: 'G',
-      },
-      {
-        nutrientName: 'Cholesterol',
-        value: food.cholesterol || 0,
-        unitName: 'MG',
-      },
-    ],
+    servings: food.servings ?? '',
+    servingSize: food.servingSize ?? '',
+    servingSizeUnit: `${food.servingSizeUnit || ''}`.toUpperCase(),
+    nutrientBasis: 'serving',
+    foodNutrients: withEditedNutrients(food.foodNutrients, values),
   };
-  console.log('Converted: ', JSON.stringify(ret));
-  return ret;
 }
 
 export const defaultFood = {
@@ -78,68 +34,13 @@ export const defaultFood = {
   servingSizeUnit: 'G',
   servings: 1,
   foodNutrients: [
-    {
-      nutrientName: 'Protein',
-      value: 12,
-    },
-    {
-      nutrientName: 'Carbohydrate, by difference',
-      value: 10,
-    },
-    {
-      nutrientName: 'Total lipid (fat)',
-      value: 8,
-    },
+    { nutrientName: 'Protein', value: 12 },
+    { nutrientName: 'Carbohydrate, by difference', value: 10 },
+    { nutrientName: 'Total lipid (fat)', value: 8 },
   ],
 };
 
-/**
- * Retrieves nutrient values from given food object
- *
- * @param {object} food - the food object
- * @returns {object} the nutrient values
- */
+/** Retrieve the same nutrient values used by the nutrition calculations. */
 export function getMainNutrients(food: FoodItem): NutrientValues {
-  let ret: NutrientValues = {
-    protein: { value: 0 },
-    carbs: { value: 0 },
-    fat: { value: 0 },
-    sugar: { value: 0 },
-    fiber: { value: 0 },
-    sodium: { value: 0 },
-    saturatedFat: { value: 0 },
-    cholesterol: { value: 0 },
-  };
-  food?.foodNutrients?.map((nutrient, _) => {
-    switch (nutrient.nutrientName) {
-      case 'Protein':
-        ret.protein = { ...nutrient };
-        break;
-      case 'Carbohydrate, by difference':
-        ret.carbs = { ...nutrient };
-        break;
-      case 'Total lipid (fat)':
-        ret.fat = { ...nutrient };
-        break;
-      case 'Sugars, total including NLEA':
-      case 'Total Sugars':
-        ret.sugar = { ...nutrient };
-        break;
-      case 'Fiber, total dietary':
-        ret.fiber = { ...nutrient };
-        break;
-      case 'Sodium, Na':
-        ret.sodium = { ...nutrient };
-        break;
-      case 'Fatty acids, total saturated':
-        ret.saturatedFat = { ...nutrient };
-        break;
-      case 'Cholesterol':
-        ret.cholesterol = { ...nutrient };
-        break;
-      default:
-        break;
-    }
-  });
-  return { ...ret };
+  return mapNutrients(food?.foodNutrients);
 }
