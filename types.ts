@@ -22,6 +22,8 @@ export type FoodItem = {
   servingSize?: number | string;
   servingSizeUnit?: string;
   foodNutrients?: Nutrient[];
+  nutrientBasis?: 'serving';
+  fdcId?: number;
 };
 
 export type Nutrient = {
