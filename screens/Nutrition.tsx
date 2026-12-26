@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import { ScrollView } from 'react-native';
 import React from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { ToastAndroid, View, Text, Pressable } from 'react-native';
 import { FontAwesome5 } from '@react-native-vector-icons/fontawesome5';
 import { Food } from '../components/Food';
@@ -40,54 +40,58 @@ export function Nutrition({
   const { theme } = useAppTheme();
   const [dayReady, setDayReady] = useState(false);
   const [goalsReloadKey, setGoalsReloadKey] = useState(0);
-  const [totals, setTotals] = useState<{ [key: string]: number }>({
-    protein: 0,
-    carbs: 0,
-    fat: 0,
-  });
   const [food, setFood] = useState(emptyNutritionDay);
+  const totals = useMemo(() => calculateMacroTotals(food), [food]);
+  const loadVersion = useRef(0);
+  const changingDate = useRef(false);
+  const removingFood = useRef(false);
   const [date, setDate] = useState<string>(
     route.params?.date || new Date().toDateString(),
   );
   useEffect(() => {
-    load(date);
-    updateTotals();
-  }, []);
-
-  useEffect(() => {
-    updateTotals();
-  }, [food]);
-
-  useEffect(() => {
+    const reload = () => load(date);
+    reload();
     const unsubscribe = navigation.addListener?.('focus', () => {
+      reload();
       setGoalsReloadKey(current => current + 1);
     });
-    return unsubscribe;
-  }, [navigation]);
+    return () => {
+      loadVersion.current += 1;
+      unsubscribe?.();
+    };
+  }, [navigation, date]);
 
   async function load(date: string) {
+    const version = ++loadVersion.current;
+    setDayReady(false);
     try {
-      setFood(await loadNutrition(date));
+      const loaded = await loadNutrition(date);
+      if (version !== loadVersion.current) return;
+      setFood(loaded);
       setDayReady(true);
     } catch (error) {
-      setDayReady(false);
+      if (version === loadVersion.current) setDayReady(false);
       console.error(`Failed to load nutrition for ${date}`, error);
     }
   }
 
   async function changeDate(value: number) {
-    if (!dayReady) return;
+    if (!dayReady || changingDate.current) return;
+    changingDate.current = true;
+    const version = ++loadVersion.current;
     try {
-      await saveNutrition(date, food);
       let newDate = new Date(date);
       newDate.setDate(newDate.getDate() + value);
       const newDateString = newDate.toDateString();
       const newFood = await loadNutrition(newDateString);
+      if (version !== loadVersion.current) return;
       setFood(newFood);
       setDate(newDateString);
       setDayReady(true);
     } catch (error) {
-      console.error(`Failed to save nutrition for ${date}`, error);
+      console.error(`Failed to load nutrition for the next date`, error);
+    } finally {
+      changingDate.current = false;
     }
   }
 
@@ -98,7 +102,8 @@ export function Nutrition({
    * @param {string} section - The section from which the item is to be removed.
    */
   async function removeFood(item: FoodItem, section: Meal) {
-    if (!dayReady) return;
+    if (!dayReady || removingFood.current || changingDate.current) return;
+    removingFood.current = true;
     let meal = food[section];
     meal = meal?.filter((cur: FoodItem) => item.UUID !== cur.UUID);
     let cur: NutritionDay = {
@@ -113,6 +118,8 @@ export function Nutrition({
       setFood(cur);
     } catch (error) {
       console.error(`Failed to save nutrition for ${date}`, error);
+    } finally {
+      removingFood.current = false;
     }
   }
 
@@ -146,12 +153,6 @@ export function Nutrition({
     });
   }
 
-  /**
-   * Updates the totals of protein, fat, and carbs based on the food object.
-   */
-  function updateTotals() {
-    setTotals(calculateMacroTotals(food));
-  }
   return (
     <View
       style={[
