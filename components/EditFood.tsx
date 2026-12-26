@@ -23,6 +23,7 @@ import { useEffect, useState, useRef } from 'react';
 import { View, Text, ScrollView, Pressable } from 'react-native';
 import FontAwesome5 from '@react-native-vector-icons/fontawesome5';
 import { convertCustomFood } from '../utils';
+import { foodForEditing, mapNutrients, withEditedNutrients } from '../domain/food';
 import { loadCustomFoods, saveCustomFoods } from '../storage/foodRepository';
 import { FoodItem, Meal } from '../types';
 import styles from '../styles/styles';
@@ -50,123 +51,50 @@ export function EditFood(props: EditFoodProps): React.JSX.Element {
     additionalDescriptions: props.food.additionalDescriptions || '',
     category: props.food.category || '',
   });
-  const [nutrients, setNutrients] = useState<{ [key: string]: number }>({
-    protein: 0,
-    carbs: 0,
-    fat: 0,
-    sodium: 0,
-    cholesterol: 0,
-    fiber: 0,
-    sugar: 0,
-    saturatedFat: 0,
-  });
+  const [initialFood] = useState(() =>
+    props.isNew && !props.isCustom ? foodForEditing(props.food) : props.food,
+  );
+  const [nutrients, setNutrients] = useState<Record<string, number>>(() =>
+    Object.fromEntries(
+      Object.entries(mapNutrients(initialFood.foodNutrients)).map(
+        ([key, nutrient]) => [key, nutrient.value ?? 0],
+      ),
+    ),
+  );
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const createdCustomId = useRef<string | undefined>(undefined);
   const [meal, setMeal] = useState<Meal>(props.meal || 'Breakfast');
   const [dropdown, setDropdown] = useState(false);
   const [saveError, setSaveError] = useState('');
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
   useEffect(() => {
     if (dropdown) scrollRef.current?.scrollToEnd({ animated: true });
   }, [dropdown]);
-
-  useEffect(() => {
-    var cur = { ...nutrients };
-    props.food.foodNutrients?.map((nutrient: Nutrient, _: number) => {
-      switch (nutrient.nutrientName) {
-        case 'Protein':
-          cur.protein = Number(nutrient.value);
-          break;
-        case 'Carbohydrate, by difference':
-          cur.carbs = Number(nutrient.value);
-          break;
-        case 'Total lipid (fat)':
-          cur.fat = Number(nutrient.value);
-          break;
-        case 'Sugars, total including NLEA':
-        case 'Total Sugars':
-          cur.sugar = Number(nutrient.value);
-          break;
-        case 'Fiber, total dietary':
-          cur.fiber = Number(nutrient.value);
-          break;
-        case 'Sodium, Na':
-          cur.sodium = Number(nutrient.value);
-          break;
-        case 'Cholesterol':
-          cur.cholesterol = Number(nutrient.value);
-          break;
-        case 'Fatty acids, total saturated':
-          cur.saturatedFat = Number(nutrient.value);
-          break;
-        default:
-          break;
-      }
-    });
-    setNutrients({ ...cur });
-  }, [props.food]);
 
   /**
    * Adds or edits food item with current input
    */
   async function addFood() {
-    let newFood = {
-      ...props.food,
-      foodNutrients: props.food.foodNutrients?.map(nutrient => ({
-        ...nutrient,
-      })),
+    let newFood: FoodItem = {
+      ...initialFood,
+      nutrientBasis: 'serving',
+      foodNutrients: withEditedNutrients(initialFood.foodNutrients, nutrients),
+      servingSize: servings.servingSize,
+      servingSizeUnit: servings.servingSizeUnit,
+      servings: servings.servings.toString(),
+      brandName: descriptors.brandName,
+      description: descriptors.description,
+      additionalDescriptions: descriptors.additionalDescriptions,
+      category: descriptors.category,
     };
-    newFood.servingSize = servings.servingSize;
-    newFood.servingSizeUnit = servings.servingSizeUnit;
-    newFood.servings = servings.servings.toString();
-    newFood.brandName = descriptors.brandName;
-    newFood.description = descriptors.description;
-    newFood.additionalDescriptions = descriptors.additionalDescriptions;
-    newFood.category = descriptors.category;
-    newFood.foodNutrients?.map((nutrient: Nutrient, _: number) => {
-      switch (nutrient.nutrientName) {
-        case 'Protein':
-          console.log('Protein: ', nutrients.protein);
-          nutrient.value = nutrients.protein;
-          break;
-        case 'Carbohydrate, by difference':
-          console.log('Carbohydrate, by difference: ', nutrients.carbs);
-          nutrient.value = nutrients.carbs;
-          break;
-        case 'Total lipid (fat)':
-          console.log('Total lipid (fat): ', nutrients.fat);
-          nutrient.value = nutrients.fat;
-          break;
-        case 'Sugars, total including NLEA':
-          console.log('Sugars, total including NLEA: ', nutrients.sugar);
-          nutrient.value = nutrients.sugar;
-          break;
-        case 'Fiber, total dietary':
-          console.log('Fiber, total dietary: ', nutrients.fiber);
-          nutrient.value = nutrients.fiber;
-          break;
-        case 'Sodium, Na':
-          nutrient.value = nutrients.sodium;
-          break;
-        case 'Cholesterol':
-          nutrient.value = nutrients.cholesterol;
-          break;
-        case 'Fatty acids, total saturated':
-          nutrient.value = nutrients.saturatedFat;
-          break;
-        default:
-          break;
-      }
-    });
-    console.log(props.isNew ? 'New' : 'Edit');
-    console.log(props.isCustom ? 'Custom' : 'Normal');
     if (props.isNew) {
       if (props.isCustom && !props.food.UUID) {
-        let custom = convertCustomFood({
+        newFood = convertCustomFood({
+          ...newFood,
           ...nutrients,
-          ...descriptors,
-          ...servings,
+          UUID: createdCustomId.current || '',
         });
-        newFood = custom;
-        console.log('Converted' + JSON.stringify(newFood));
         await createCustom(newFood);
       }
       await props.add({ ...newFood }, meal);
@@ -185,11 +113,13 @@ export function EditFood(props: EditFoodProps): React.JSX.Element {
    * @param {object} newFood - new food to create
    */
   async function createCustom(newFood: FoodItem) {
-    newFood.UUID = uuid();
-    console.log('Create');
-    console.log(newFood);
+    newFood.UUID = createdCustomId.current || uuid();
     const current = await loadCustomFoods();
-    await saveCustomFoods([...current, newFood]);
+    await saveCustomFoods([
+      ...current.filter(food => food.UUID !== newFood.UUID),
+      newFood,
+    ]);
+    createdCustomId.current = newFood.UUID;
   }
 
   /**
@@ -197,7 +127,7 @@ export function EditFood(props: EditFoodProps): React.JSX.Element {
    *
    * @param {object} nutrient - nutrient to display
    */
-  function displayNutrient(nutrient: Nutrient) {
+  function displayNutrient(nutrient: string) {
     return (
       <HStack alignItems={'center'} style={editFoodStyles.nutrientEditor}>
         <Text style={styles.typography.whiteText}>{nutrient}: </Text>
@@ -468,13 +398,20 @@ export function EditFood(props: EditFoodProps): React.JSX.Element {
           )}
           <Button
             style={editFoodStyles.saveButton}
+            isDisabled={saving}
             onPress={async () => {
+              if (savingRef.current) return;
+              savingRef.current = true;
+              setSaving(true);
               try {
                 await addFood();
                 setSaveError('');
               } catch (error) {
                 console.error('Failed to save food', error);
                 setSaveError('Could not save. Please try again.');
+              } finally {
+                savingRef.current = false;
+                setSaving(false);
               }
             }}
             variant="link"
