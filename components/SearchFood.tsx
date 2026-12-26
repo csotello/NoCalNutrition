@@ -1,6 +1,6 @@
 import { Button, Input, InputField } from '@gluestack-ui/themed';
 import { SEARCH_URL } from '@env';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import {
   Alert,
@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { getMainNutrients } from '../utils';
+import { foodForEditing } from '../domain/food';
 import styles from '../styles/styles';
 import searchStyles from '../styles/search';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -32,30 +33,62 @@ export function SearchFood(props: SearchFoodProps): React.JSX.Element {
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [searchFailed, setSearchFailed] = useState(false);
+  const [barcodeSearch, setBarcodeSearch] = useState(false);
+  const requestId = useRef(0);
+
+  useEffect(
+    () => () => {
+      requestId.current += 1;
+    },
+    [],
+  );
 
   type RootNavigation = NativeStackNavigationProp<RootStackParamList>;
   const navigation = useNavigation<RootNavigation>();
 
-  async function search(food: string) {
+  async function search(food: string, isBarcode = false) {
     const query = food.trim();
     if (!query) return;
+    const currentRequest = ++requestId.current;
     setLoading(true);
     setHasSearched(true);
     setSearchFailed(false);
-    const url = `${SEARCH_URL}?query=${encodeURIComponent(
-      query,
-    )}&pageSize=8&dataType=Branded`;
+    setBarcodeSearch(isBarcode);
+    setSearchResults([]);
+    const url = `${SEARCH_URL}?query=${encodeURIComponent(query)}&pageSize=${
+      isBarcode ? 20 : 8
+    }&dataType=Branded`;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await fetch(url);
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) throw new Error('Food search request failed');
       const data = await response.json();
-      setSearchResults(Array.isArray(data.foods) ? data.foods : []);
+      if (currentRequest !== requestId.current) return;
+      const foods = Array.isArray(data.foods) ? data.foods : [];
+      setSearchResults(
+        isBarcode
+          ? foods.filter((food: any) => {
+              const productCode = food?.gtinUpc ?? food?.gtin_upc;
+              return (
+                typeof productCode === 'string' &&
+                normalizeBarcode(productCode) === query
+              );
+            })
+          : foods,
+      );
     } catch (error) {
-      console.error(error);
-      setSearchResults([]);
-      setSearchFailed(true);
+      if (currentRequest === requestId.current) {
+        console.error('Food search failed', error);
+        setSearchResults([]);
+        setSearchFailed(true);
+      }
     } finally {
-      setLoading(false);
-      Keyboard.dismiss();
+      clearTimeout(timeout);
+      if (currentRequest === requestId.current) {
+        setLoading(false);
+        Keyboard.dismiss();
+      }
     }
   }
 
@@ -68,8 +101,13 @@ export function SearchFood(props: SearchFoodProps): React.JSX.Element {
       });
       scannedValue = result.value;
     } catch (error) {
-      // Canceling the scanner should leave the current search results alone.
-      console.error('Barcode scan failed', error);
+      const message = error instanceof Error ? error.message : String(error);
+      if (!/cancel(?:ed|led|lation)?/i.test(message)) {
+        Alert.alert(
+          'Scanner unavailable',
+          'Check camera access or enter the food name manually.',
+        );
+      }
       return;
     }
 
@@ -80,35 +118,7 @@ export function SearchFood(props: SearchFoodProps): React.JSX.Element {
     }
 
     setText(barcode);
-    setLoading(true);
-    setHasSearched(true);
-    setSearchFailed(false);
-    setSearchResults([]);
-    try {
-      const url = `${SEARCH_URL}?query=${encodeURIComponent(
-        barcode,
-      )}&pageSize=20&dataType=Branded`;
-      const response = await fetch(url);
-      if (!response.ok) throw new Error('Barcode search request failed');
-
-      const data = await response.json();
-      const foods = Array.isArray(data.foods) ? data.foods : [];
-      const matches = foods.filter((food: any) => {
-        const productCode = food.gtinUpc ?? food.gtin_upc;
-        return (
-          typeof productCode === 'string' &&
-          normalizeBarcode(productCode) === barcode
-        );
-      });
-      setSearchResults(matches);
-    } catch (error) {
-      console.error('Barcode lookup failed', error);
-      setSearchResults([]);
-      setSearchFailed(true);
-    } finally {
-      setLoading(false);
-      Keyboard.dismiss();
-    }
+    await search(barcode, true);
   }
 
   return (
@@ -141,6 +151,8 @@ export function SearchFood(props: SearchFoodProps): React.JSX.Element {
           accessibilityRole="button"
           accessibilityLabel="Scan barcode"
           style={searchStyles.barcodeButton}
+          accessibilityState={{ disabled: loading }}
+          disabled={loading}
           onPress={scanBarcode}
         >
           <FontAwesome5
@@ -162,13 +174,15 @@ export function SearchFood(props: SearchFoodProps): React.JSX.Element {
         !searchFailed &&
         searchResults.length === 0 && (
           <Text style={searchStyles.message}>
-            No foods found. Try another search.
+            {barcodeSearch
+              ? 'No product found for this barcode. Try searching by name.'
+              : 'No foods found. Try another search.'}
           </Text>
         )}
       {searchResults.length > 0 && (
         <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled">
           {searchResults.map((item, index) => {
-            const nutrients = getMainNutrients(item);
+            const nutrients = getMainNutrients(foodForEditing(item));
             return (
               <Pressable
                 key={item.fdcId || `${item.description}-${index}`}
