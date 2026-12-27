@@ -2,6 +2,7 @@
 import { render, fireEvent } from '@testing-library/react-native';
 import { SearchFood } from '../components/SearchFood';
 import { DataScanner } from 'react-native-data-scanner';
+import { Alert } from 'react-native';
 require('dotenv').config();
 
 jest.mock('react-native-data-scanner', () => ({
@@ -42,6 +43,7 @@ it('renders the search field and button', async () => {
 
 it('searches the API and displays returned food details', async () => {
   const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
+    ok: true,
     json: async () => ({ foods: [searchResult] }),
   });
   const { getByPlaceholderText, getByText } = await renderSearchFood();
@@ -51,17 +53,19 @@ it('searches the API and displays returned food details', async () => {
 
   expect(fetchMock).toHaveBeenCalledWith(
     expect.stringContaining(`${process.env.SEARCH_URL}?query=cheddar`),
+    expect.objectContaining({ signal: expect.anything() }),
   );
   expect(getByText('Cheddar Cheese')).toBeTruthy();
   expect(getByText('Test Brand')).toBeTruthy();
   expect(getByText('28.00 g')).toBeTruthy();
-  expect(getByText('7')).toBeTruthy();
-  expect(getByText('1')).toBeTruthy();
-  expect(getByText('9')).toBeTruthy();
+  expect(getByText('1.96')).toBeTruthy();
+  expect(getByText('0.28')).toBeTruthy();
+  expect(getByText('2.52')).toBeTruthy();
 });
 
 it('opens the selected food in AddFood', async () => {
   jest.spyOn(global, 'fetch').mockResolvedValue({
+    ok: true,
     json: async () => ({ foods: [searchResult] }),
   });
   const { getByPlaceholderText, getByText } = await renderSearchFood();
@@ -81,6 +85,7 @@ it('opens the selected food in AddFood', async () => {
 
 it('renders no results when the search response has no foods', async () => {
   jest.spyOn(global, 'fetch').mockResolvedValue({
+    ok: true,
     json: async () => ({ foods: [] }),
   });
   const { getByPlaceholderText, getByText, queryByText } =
@@ -90,6 +95,46 @@ it('renders no results when the search response has no foods', async () => {
   await fireEvent.press(getByText('Search'));
 
   expect(queryByText('Cheddar Cheese')).toBeNull();
+});
+
+it('shows an error for an unsuccessful text search response', async () => {
+  jest.spyOn(global, 'fetch').mockResolvedValue({ ok: false, status: 502 });
+  const { getByPlaceholderText, getByText } = await renderSearchFood();
+  await fireEvent.changeText(getByPlaceholderText('Cheese'), 'cheddar');
+  await fireEvent.press(getByText('Search'));
+  expect(
+    getByText('Search failed. Check your connection and try again.'),
+  ).toBeTruthy();
+});
+
+it('keeps existing results when the scanner is canceled', async () => {
+  DataScanner.scanBarcode.mockRejectedValue(
+    new Error('Barcode scan was canceled.'),
+  );
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
+    ok: true,
+    json: async () => ({ foods: [searchResult] }),
+  });
+  const { getByPlaceholderText, getByText, getByLabelText } =
+    await renderSearchFood();
+  await fireEvent.changeText(getByPlaceholderText('Cheese'), 'cheddar');
+  await fireEvent.press(getByText('Search'));
+  await fireEvent.press(getByLabelText('Scan barcode'));
+  expect(getByText('Cheddar Cheese')).toBeTruthy();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(alert).not.toHaveBeenCalled();
+});
+
+it('explains when the scanner is unavailable', async () => {
+  DataScanner.scanBarcode.mockRejectedValue(new Error('Scanner unavailable'));
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const { getByLabelText } = await renderSearchFood();
+  await fireEvent.press(getByLabelText('Scan barcode'));
+  expect(alert).toHaveBeenCalledWith(
+    'Scanner unavailable',
+    'Check camera access or enter the food name manually.',
+  );
 });
 
 it('normalizes a scanned barcode and displays only exact product-code matches', async () => {
@@ -121,6 +166,7 @@ it('normalizes a scanned barcode and displays only exact product-code matches', 
     expect.stringContaining(
       `${process.env.SEARCH_URL}?query=12345678905&pageSize=20&dataType=Branded`,
     ),
+    expect.objectContaining({ signal: expect.anything() }),
   );
   expect(getByText('Scanned Cheddar')).toBeTruthy();
   expect(queryByText('Unrelated Fuzzy Result')).toBeNull();
@@ -139,7 +185,9 @@ it('shows no results when barcode search returns only fuzzy non-matches', async 
 
   await fireEvent.press(getByLabelText('Scan barcode'));
 
-  expect(getByText('No foods found. Try another search.')).toBeTruthy();
+  expect(
+    getByText('No product found for this barcode. Try searching by name.'),
+  ).toBeTruthy();
   expect(queryByText('Cheddar Cheese')).toBeNull();
 });
 

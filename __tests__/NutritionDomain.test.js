@@ -2,6 +2,7 @@ import {
   calculateMacroCalories,
   calculateMacroTotals,
 } from '../domain/nutrition';
+import { foodForEditing, mapNutrients, withEditedNutrients } from '../domain/food';
 
 function emptyNutritionDay() {
   return { Breakfast: [], Lunch: [], Dinner: [], Snacks: [] };
@@ -64,4 +65,37 @@ it('ignores invalid nutrient values and invalid or negative serving counts', () 
     carbs: 0,
     fat: 0,
   });
+});
+
+it('scales USDA values to one serving exactly once before multiplying servings', () => {
+  const source = {
+    fdcId: 123,
+    servingSize: 30,
+    servingSizeUnit: 'G',
+    servings: 2,
+    foodNutrients: [{ nutrientName: 'Protein', value: 10 }],
+  };
+  const serving = foodForEditing(source);
+  expect(serving.foodNutrients[0].value).toBe(3);
+  expect(foodForEditing(serving)).toEqual(serving);
+  const day = emptyNutritionDay();
+  day.Breakfast.push(serving);
+  expect(calculateMacroTotals(day).protein).toBe(6);
+  expect(source.foodNutrients[0].value).toBe(10);
+});
+
+it('preserves custom values and writes missing edited nutrients', () => {
+  const source = { servingSize: 30, servingSizeUnit: 'g', foodNutrients: [
+    { nutrientName: ' total sugars ', value: 2 },
+    { nutrientName: 'Vitamin C', value: 5 },
+  ] };
+  expect(foodForEditing(source)).toEqual(source);
+  const values = Object.fromEntries(
+    Object.entries(mapNutrients(source.foodNutrients)).map(([key, value]) => [key, value.value]),
+  );
+  values.sodium = 125;
+  const saved = withEditedNutrients(source.foodNutrients, values);
+  expect(mapNutrients(saved).sodium.value).toBe(125);
+  expect(mapNutrients(saved).sugar.value).toBe(2);
+  expect(saved).toContainEqual({ nutrientName: 'Vitamin C', value: 5 });
 });

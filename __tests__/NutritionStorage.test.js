@@ -20,7 +20,7 @@ it('normalizes missing meal arrays when loading legacy nutrition data', async ()
   );
 
   await expect(loadNutrition('2026-11-15')).resolves.toEqual({
-    Breakfast: [{ description: 'Oats' }],
+    Breakfast: [{ description: 'Oats', UUID: expect.any(String) }],
     Lunch: [],
     Dinner: [],
     Snacks: [],
@@ -29,7 +29,7 @@ it('normalizes missing meal arrays when loading legacy nutrition data', async ()
 
 it('writes a normalized nutrition day using the existing storage key format', async () => {
   const nutrition = {
-    Breakfast: [{ description: 'Oats' }],
+    Breakfast: [{ description: 'Oats', UUID: 'oats-id' }],
     Lunch: [],
     Dinner: [],
     Snacks: [],

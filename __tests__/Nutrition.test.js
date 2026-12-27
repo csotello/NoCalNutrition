@@ -7,9 +7,21 @@ import { Nutrition } from '../screens/Nutrition';
 import { defaultFood } from '../utils';
 
 const date = new Date(2022, 0, 1).toDateString();
+const storedFood = { ...defaultFood, UUID: 'nutrition-test-food' };
+
+beforeEach(() => {
+  EncryptedStorage.getItem.mockImplementation(async key => {
+    if (key === `nutrition-${date}`) {
+      return JSON.stringify({
+        Breakfast: [storedFood], Lunch: [], Dinner: [], Snacks: [],
+      });
+    }
+    return null;
+  });
+});
 
 function createNavigation() {
-  return { navigate: jest.fn() };
+  return { navigate: jest.fn(), addListener: jest.fn(() => () => {}) };
 }
 
 async function renderNutrition() {
@@ -33,9 +45,27 @@ it('renders the loaded meal and nutrient totals', async () => {
   expect(getByText(date)).toBeTruthy();
   expect(getByText('Breakfast')).toBeTruthy();
   expect(getByText(/Kroger Mexican Cheese/)).toBeTruthy();
-  expect(getByText(/Protein\s+12 \/ 0/)).toBeTruthy();
-  expect(getByText(/Fat\s+8 \/ 0/)).toBeTruthy();
-  expect(getByText(/Carbs\s+10 \/ 0/)).toBeTruthy();
+  expect(getByText(/Protein\s+12 \/ 200/)).toBeTruthy();
+  expect(getByText(/Fat\s+8 \/ 50/)).toBeTruthy();
+  expect(getByText(/Carbs\s+10 \/ 150/)).toBeTruthy();
+});
+
+it('reloads the selected day when nutrition gains focus', async () => {
+  const { navigation, getByText } = await renderNutrition();
+  const onFocus = navigation.addListener.mock.calls.find(
+    ([event]) => event === 'focus',
+  )[1];
+  EncryptedStorage.getItem.mockResolvedValueOnce(
+    JSON.stringify({
+      Breakfast: [{ ...defaultFood, UUID: 'focused', description: 'New oats' }],
+      Lunch: [],
+      Dinner: [],
+      Snacks: [],
+    }),
+  );
+  await onFocus();
+  await waitFor(() => expect(getByText('New oats')).toBeTruthy());
+  expect(EncryptedStorage.getItem).toHaveBeenCalledWith(`nutrition-${date}`);
 });
 
 it('shows the calculated daily calories', async () => {
@@ -57,7 +87,7 @@ it('opens the selected food for editing', async () => {
 
   expect(navigation.navigate).toHaveBeenCalledWith('AddFood', {
     page: 'edit',
-    food: { ...defaultFood },
+    food: { ...storedFood },
     meal: 'Breakfast',
     isNew: false,
     date,
@@ -93,13 +123,13 @@ it('opens AddFood in search mode', async () => {
   });
 });
 
-it('stores the current nutrition and loads the following day', async () => {
+it('loads the following day without overwriting the current day', async () => {
   const { getByTestId, getByText } = await renderNutrition();
 
   await fireEvent.press(getByTestId('Next Day'));
 
   await waitFor(() => expect(getByText('Sun Jan 02 2022')).toBeTruthy());
-  expect(EncryptedStorage.setItem).toHaveBeenCalledWith(
+  expect(EncryptedStorage.setItem).not.toHaveBeenCalledWith(
     `nutrition-${date}`,
     expect.any(String),
   );

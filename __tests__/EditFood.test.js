@@ -140,6 +140,34 @@ it('preserves edited additional nutrient values when saving', async () => {
   );
 });
 
+it('saves an additional nutrient missing from the original food', async () => {
+  const {props: testProps, getByText, getAllByDisplayValue, getByTestId} =
+    await renderEditFood({isNew: false, isCustom: false});
+
+  await fireEvent.press(getByText('Additional Nutrients'));
+  await fireEvent.changeText(getAllByDisplayValue('0')[0], '125');
+  await fireEvent.press(getByTestId('SaveButton'));
+
+  expect(testProps.edit).toHaveBeenCalledWith(
+    expect.objectContaining({
+      foodNutrients: expect.arrayContaining([
+        expect.objectContaining({nutrientName: 'Fatty acids, total saturated', value: 125}),
+      ]),
+    }),
+    'Breakfast',
+  );
+});
+
+it('allows retrying a save after a failure', async () => {
+  const add = jest.fn()
+    .mockRejectedValueOnce(new Error('Storage unavailable'))
+    .mockResolvedValueOnce(undefined);
+  const {getByTestId} = await renderEditFood({isCustom: false, add});
+  await fireEvent.press(getByTestId('SaveButton'));
+  await fireEvent.press(getByTestId('SaveButton'));
+  expect(add).toHaveBeenCalledTimes(2);
+});
+
 it('edits an existing custom food', async () => {
   const {props: testProps, getByTestId} = await renderEditFood({
     isNew: false,
