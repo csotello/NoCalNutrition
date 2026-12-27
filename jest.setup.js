@@ -8,6 +8,10 @@ if (typeof window !== 'undefined' && !window.screen) {
 
 require('react-native-gesture-handler/jestSetup');
 
+jest.mock('react-native-data-scanner', () => ({
+  DataScanner: { scanBarcode: jest.fn() },
+}));
+
 jest.mock('@react-native-vector-icons/fontawesome5', () => {
   const React = require('react');
   const { Pressable } = require('react-native');
